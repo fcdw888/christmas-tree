@@ -79,6 +79,10 @@ function snowflake(x,y,scale,rotA,alpha){
 function frame(ts){
   requestAnimationFrame(frame);
   const time=ts*0.001,now=performance.now();
+  if(mode==='comet'&&now-modeT>2800){mode='sphere';modeT=now;
+    for(const q of pts.concat(spiral)){const a=Math.random()*6.283,r=200+Math.random()*220;
+      q.x=Math.cos(a)*r;q.z=Math.sin(a)*r;q.y=(Math.random()-0.5)*480-60;q.vx=q.vy=q.vz=0}}
+  if(mode==='sphere'&&now-modeT>1200){mode='tree';treeT=now}
   if(!dragging)rot+=vel;
   ctx.fillStyle='rgba(4,7,15,0.55)';ctx.fillRect(0,0,W,H);
   for(const st of stars){ctx.globalAlpha=0.25+0.7*Math.abs(Math.sin(time*0.9+st.ph));
