@@ -180,9 +180,11 @@ document.getElementById('gestureBtn').onclick=async ev=>{
   const btn=ev.target;
   try{
     const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});
-    const video=document.createElement('video');video.srcObject=stream;video.muted=true;
+    const video=document.createElement('video');video.srcObject=stream;video.muted=true;video.playsInline=true;
+    video.style.cssText='position:absolute;left:14px;bottom:110px;width:150px;border-radius:12px;border:2px solid rgba(255,255,255,.4);z-index:5;transform:scaleX(-1)';
+    document.querySelector('.wrap').appendChild(video);
     await video.play();btn.textContent='✋ 手势已开';
-    document.getElementById('hint').innerHTML='<b>手左右挥</b> = 树跟着转<br><b>手快速挥一下</b> = 粒子散开再聚回<br>手放下不动，树自己慢慢转';
+    document.getElementById('hint').innerHTML='摄像头已开，左下角能看到你自己<br><b>手左右挥</b> = 树跟着转　<b>手快速挥一下</b> = 粒子散开<br><span id="sense">感应中…挥挥手</span>';
     const mc=document.createElement('canvas');mc.width=64;mc.height=48;
     const mctx=mc.getContext('2d',{willReadFrequently:true});
     let prev=null;
@@ -193,16 +195,18 @@ document.getElementById('gestureBtn').onclick=async ev=>{
         let diff=0,sumX=0,cnt=0;
         for(let y=0;y<48;y++)for(let x=0;x<64;x++){
           const i=(y*64+x)*4,d=Math.abs(cur[i]-prev[i]);
-          diff+=d;if(d>28){sumX+=x;cnt++}
+          diff+=d;if(d>18){sumX+=x;cnt++}
         }
         diff/=(64*48);
         const now=performance.now();
-        if(cnt>24){
+        if(cnt>8){
           const cx=sumX/cnt;
-          if(lastCx!==null)rot+=(lastCx-cx)*0.02;
+          if(lastCx!==null)rot+=(lastCx-cx)*0.05;
           lastCx=cx;
         }
-        if(diff>16&&now-lastBurst>2000&&mode==='tree'){lastBurst=now;scatter()}
+        const se=document.getElementById('sense');
+        if(se)se.textContent=diff>7?'感应到手了！':'感应中…挥挥手';
+        if(diff>7&&now-lastBurst>2000&&mode==='tree'){lastBurst=now;scatter()}
       }
       prev=cur;
     },140);
