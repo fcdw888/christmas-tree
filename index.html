@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D 粒子圣诞树</title>
+<style>html,body{margin:0;background:#050816;min-height:100vh;display:flex;align-items:center;justify-content:center}
+.wrap{width:min(96vw,620px)}</style></head><body>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.wrap{font-family:system-ui,-apple-system,'PingFang SC',sans-serif;background:radial-gradient(ellipse at 50% 18%,#1b2a5e 0%,#0b1233 45%,#050816 100%);border-radius:20px;padding:16px 12px;color:#eafff2;user-select:none;text-align:center}
+h3{margin:2px 0 2px;font-size:20px;letter-spacing:3px;color:#ffe9a8}
+.tip{font-size:13px;color:#a8bfff;margin-bottom:8px}
+canvas{display:block;width:100%;touch-action:none;border-radius:16px}
+</style>
+<div class="wrap">
+<h3>3D 粒子圣诞树</h3>
+<div class="tip">拖动旋转 · 点一下散开 · 开摄像头挥手也能散开</div>
+<canvas id="c" width="720" height="760"></canvas>
+<button id="camBtn" style="margin-top:10px;border:0;border-radius:999px;padding:9px 22px;font-size:14px;font-weight:600;background:#ffd75e;color:#5b3a00;cursor:pointer">开启手势感应</button>
+</div>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const W=cv.width,H=cv.height,CX=W/2,CY=H*0.52;
+const pts=[];
+const N=4200;
+for(let i=0;i<N;i++){
+  const t=Math.pow(Math.random(),0.82); // 0 top .. 1 bottom
+  const y=-300+t*560;
+  const r=24+t*235;
+  const a=Math.random()*Math.PI*2 + t*9;
+  const rr=r*(0.82+Math.random()*0.18);
+  pts.push({x:Math.cos(a)*rr,z:Math.sin(a)*rr,y:y+(Math.random()-0.5)*16,
+    s:1+Math.random()*2.2,ph:Math.random()*6.28,
+    col:Math.random()<0.22?['#ffe9a8','#ffb3c8','#9fd8ff','#d3b8ff','#fff3d6'][Math.floor(Math.random()*5)]
+        :(Math.random()<0.5?'#2ee6a8':'#149e7c'),
+    ox:0,oy:0,oz:0,vx:0,vy:0,vz:0});
+}
+// garland spiral
+for(let i=0;i<420;i++){
+  const t=i/420, y=-295+t*550, r=26+t*238, a=t*Math.PI*14;
+  pts.push({x:Math.cos(a)*r,z:Math.sin(a)*r,y,s:2.6,ph:Math.random()*6.28,
+    col:'#ffe9a8',ox:0,oy:0,oz:0,vx:0,vy:0,vz:0});
+}
+const stars=[];
+for(let i=0;i<340;i++)stars.push({x:Math.random()*W,y:Math.random()*H,s:Math.random()*1.6+0.3,ph:Math.random()*6.28});
+const snow=[];
+for(let i=0;i<130;i++)snow.push({x:Math.random()*W,y:Math.random()*H,s:1+Math.random()*2.4,v:0.4+Math.random()*0.9,ph:Math.random()*6.28});
+let rot=0,vel=0.006,dragging=false,lastX=0,moved=0,t0=0;
+function frame(ts){
+  requestAnimationFrame(frame);
+  const time=ts*0.001;
+  if(!dragging)rot+=vel;
+  ctx.fillStyle='rgba(5,8,22,0.34)';ctx.fillRect(0,0,W,H);
+  // aurora ribbons
+  for(let band=0;band<3;band++){
+    ctx.beginPath();
+    for(let x=0;x<=W;x+=24){
+      const y=70+band*46+Math.sin(x*0.008+time*0.5+band*1.7)*34;
+      x?ctx.lineTo(x,y):ctx.moveTo(x,y);
+    }
+    ctx.strokeStyle=['rgba(90,200,255,0.06)','rgba(150,110,255,0.065)','rgba(255,120,200,0.045)'][band];
+    ctx.lineWidth=64-band*12;ctx.lineCap='round';ctx.stroke();
+  }
+  // bokeh
+  for(let i=0;i<14;i++){
+    const bx=(i*173+Math.sin(time*0.22+i)*36)%W, by=(i*97+Math.cos(time*0.18+i*2)*26)%(H*0.7);
+    const br=16+(i%5)*9;
+    const bg=ctx.createRadialGradient(bx,by,0,bx,by,br);
+    bg.addColorStop(0,'rgba(190,210,255,0.12)');bg.addColorStop(1,'rgba(255,230,170,0)');
+    ctx.fillStyle=bg;ctx.beginPath();ctx.arc(bx,by,br,0,7);ctx.fill();
+  }
+  // shooting star
+  const st=(time*0.14)%1;
+  if(st<0.16){const sx=W*0.85-st*W*2.6, sy=60+st*420;
+    const sg=ctx.createLinearGradient(sx,sy,sx+90,sy-34);
+    sg.addColorStop(0,'rgba(255,255,255,0.95)');sg.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.strokeStyle=sg;ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+90,sy-34);ctx.stroke();}
+  for(const st2 of stars){
+    ctx.globalAlpha=0.25+0.65*Math.abs(Math.sin(time*0.9+st2.ph));
+    ctx.fillStyle='#dfe9ff';ctx.beginPath();ctx.arc(st2.x,st2.y,st2.s,0,7);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  // glow
+  const g=ctx.createRadialGradient(CX,CY,40,CX,CY,380);
+  g.addColorStop(0,'rgba(110,160,255,0.16)');g.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  const cos=Math.cos(rot),sin=Math.sin(rot);
+  const draw=[];
+  for(const p of pts){
+    // spring back after burst
+    p.vx+=-p.ox*0.02;p.vy+=-p.oy*0.02;p.vz+=-p.oz*0.02;
+    p.vx*=0.92;p.vy*=0.92;p.vz*=0.92;
+    p.ox+=p.vx;p.oy+=p.vy;p.oz+=p.vz;
+    const x=p.x+p.ox,z=p.z+p.oz,y=p.y+p.oy;
+    const rx=x*cos-z*sin, rz=x*sin+z*cos;
+    const sc=620/(620+rz);
+    draw.push({sx:CX+rx*sc,sy:CY+y*sc,rz,s:p.s*sc,col:p.col,
+      tw:0.55+0.45*Math.sin(time*2.4+p.ph)});
+  }
+  draw.sort((a,b)=>b.rz-a.rz);
+  for(const d of draw){
+    ctx.globalAlpha=Math.max(0.12,Math.min(1,d.tw*(1-d.rz/700)));
+    ctx.fillStyle=d.col;ctx.shadowColor=d.col;ctx.shadowBlur=d.s>2.2?12:0;
+    ctx.beginPath();ctx.arc(d.sx,d.sy,d.s,0,7);ctx.fill();ctx.shadowBlur=0;
+  }
+  ctx.globalAlpha=1;
+  // star
+  const sy=CY-330, pulse=1+0.12*Math.sin(time*3);
+  ctx.save();ctx.translate(CX,sy);ctx.scale(pulse,pulse);
+  ctx.shadowColor='#ffd75e';ctx.shadowBlur=34;ctx.fillStyle='#ffe9a8';
+  ctx.beginPath();
+  for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?11:27;
+    const x=Math.cos(a)*r,y=Math.sin(a)*r;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
+  ctx.closePath();ctx.fill();ctx.restore();
+  // trunk glow base
+  ctx.fillStyle='rgba(255,215,94,0.10)';
+  ctx.beginPath();ctx.ellipse(CX,CY+285,240,34,0,0,7);ctx.fill();
+  // snow
+  ctx.fillStyle='rgba(255,255,255,0.85)';
+  for(const s of snow){
+    s.y+=s.v;s.x+=Math.sin(time+s.ph)*0.4;
+    if(s.y>H){s.y=-4;s.x=Math.random()*W}
+    ctx.globalAlpha=0.35+0.4*Math.abs(Math.sin(time+s.ph));
+    ctx.beginPath();ctx.arc(s.x,s.y,s.s,0,7);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+}
+requestAnimationFrame(frame);
+function pos(e){const r=cv.getBoundingClientRect();
+  return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+cv.addEventListener('pointerdown',e=>{dragging=true;moved=0;lastX=e.clientX;t0=performance.now();cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{
+  if(!dragging)return;
+  const dx=e.clientX-lastX;lastX=e.clientX;moved+=Math.abs(dx);
+  rot+=dx*0.012;vel=dx*0.0009;
+});
+function burst(f){
+  for(const p of pts){
+    const a=Math.random()*6.28,b=(Math.random()-0.5)*2,ff=(4+Math.random()*9)*f;
+    p.vx+=Math.cos(a)*ff;p.vz+=Math.sin(a)*ff;p.vy+=b*3-1.5;
+  }
+  if(navigator.vibrate)navigator.vibrate(15);
+}
+let camOn=false,lastBurst=0;
+document.getElementById('camBtn').onclick=async ev=>{
+  const btn=ev.target;
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});
+    const video=document.createElement('video');video.srcObject=stream;video.muted=true;
+    await video.play();
+    camOn=true;btn.textContent='手势感应已开，挥挥手试试';
+    const mc=document.createElement('canvas');mc.width=64;mc.height=48;
+    const mctx=mc.getContext('2d',{willReadFrequently:true});
+    let prev=null;
+    setInterval(()=>{
+      mctx.drawImage(video,0,0,64,48);
+      const cur=mctx.getImageData(0,0,64,48).data;
+      if(prev){
+        let diff=0;
+        for(let i=0;i<cur.length;i+=16)diff+=Math.abs(cur[i]-prev[i]);
+        diff/= (cur.length/16);
+        const now=performance.now();
+        if(diff>14&&now-lastBurst>1600){lastBurst=now;burst(1.25)}
+      }
+      prev=cur;
+    },140);
+  }catch(e){btn.textContent='摄像头没开成，点屏幕也能散开'}
+};
+cv.addEventListener('pointerup',e=>{
+  dragging=false;
+  if(moved<6&&performance.now()-t0<350){
+    burst(1);
+  }
+});
+</script>
+
+</body></html>
