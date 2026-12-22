@@ -54,7 +54,7 @@ for(let i=0;i<150;i++)snow.push({x:Math.random()*W,y:Math.random()*H,s:1+Math.ra
 const photos=[];
 let rot=0,vel=0.005,dragging=false,lastX=0,moved=0,t0=0,mode='comet',modeT=performance.now();
 function scatter(){
-  mode='scatter';modeT=performance.now();
+  if(mode==='tree')modeT=performance.now();
   for(const p of pts.concat(spiral)){
     const a=Math.random()*6.283,b=(Math.random()-0.5)*2,f=5+Math.random()*10;
     p.vx+=Math.cos(a)*f;p.vz+=Math.sin(a)*f;p.vy+=b*3.4-2;
@@ -67,7 +67,7 @@ function replay(){
 let treeT=0;
 replay();
 function target(p,now){
-  if(mode==='comet'&&now-modeT>4200){
+  if(mode==='comet'&&now-modeT>2800){
     mode='sphere';modeT=now;
     for(const q of pts.concat(spiral)){
       const a=Math.random()*6.283,r=200+Math.random()*220;
@@ -75,7 +75,7 @@ function target(p,now){
       q.vx=q.vy=q.vz=0;
     }
   }
-  if(mode==='sphere'&&now-modeT>1600){mode='tree';treeT=now}
+  if(mode==='sphere'&&now-modeT>1200){mode='tree';treeT=now}
   if(mode==='sphere'){
     const a=Math.atan2(p.tz,p.tx),r=86;
     return{x:Math.cos(a)*r,y:-218+p.ty*0.16,z:Math.sin(a)*r};
@@ -177,7 +177,7 @@ function frame(ts){
   ctx.beginPath();ctx.ellipse(CX,CY+268,228,40,0,0,7);ctx.stroke();ctx.restore();}
   // snowflake top
   const fy=CY-348,pulse=1+0.08*Math.sin(time*2.6);
-  if(mode==='tree'){
+  if(mode!=='comet'){
   ctx.save();ctx.translate(CX,fy);ctx.scale(pulse,pulse);ctx.rotate(time*0.15);
   ctx.strokeStyle='#ffffff';ctx.lineWidth=3.4;ctx.lineCap='round';
   ctx.shadowColor='#bfe9ff';ctx.shadowBlur=24;
@@ -190,11 +190,11 @@ function frame(ts){
   }
   ctx.restore();
   // star on top
-  const sty=CY-366,sp=1+0.14*Math.sin(time*3);
+  const sty=CY-372,sp=1+0.14*Math.sin(time*3);
   ctx.save();ctx.translate(CX,sty);ctx.scale(sp,sp);
   ctx.shadowColor='#ffd75e';ctx.shadowBlur=36;ctx.fillStyle='#ffe9a8';
   ctx.beginPath();
-  for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?10:25;
+  for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?13:32;
     const x=Math.cos(a)*r,y=Math.sin(a)*r;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
   ctx.closePath();ctx.fill();ctx.restore();}
   // photos hanging
