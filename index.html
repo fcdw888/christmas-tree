@@ -179,7 +179,7 @@ let lastBurst=0,lastCx=null;
 document.getElementById('gestureBtn').onclick=async ev=>{
   const btn=ev.target;
   try{
-    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});
+    const stream=await navigator.mediaDevices.getUserMedia({video:true});
     const video=document.createElement('video');video.srcObject=stream;video.muted=true;video.playsInline=true;
     video.style.cssText='position:absolute;left:14px;bottom:110px;width:150px;border-radius:12px;border:2px solid rgba(255,255,255,.4);z-index:5;transform:scaleX(-1)';
     document.querySelector('.wrap').appendChild(video);
@@ -210,7 +210,8 @@ document.getElementById('gestureBtn').onclick=async ev=>{
       }
       prev=cur;
     },140);
-  }catch(e){btn.textContent='✋ 摄像头没开成'}
+  }catch(e){btn.textContent='✋ 摄像头没开成';
+    document.getElementById('hint').innerHTML='摄像头没开成：'+e.name+'<br>点地址栏左边的锁/摄像头图标，把摄像头改成「允许」，再刷新页面点手势';}
 };
 </script>
 </body></html>
