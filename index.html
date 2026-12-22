@@ -22,7 +22,7 @@ canvas{display:block;width:100%;flex:1;min-height:0;object-fit:contain;touch-act
 <div class="brand"><span style="color:#35c4ff">●</span> <b style="color:#fff">NOEL.JS</b> Frozen Crystal Tree</div>
 <canvas id="c" width="720" height="800"></canvas>
 <div class="debug">DEBUG</div>
-<div class="hint" id="hint">动画走完树就出来了<br><b>手指左右拖</b> = 树旋转　<b>点一下</b> = 粒子散开再聚回<br>点 <b>✋手势</b> 开摄像头后：<b>手左右挥</b> = 树跟着转，<b>手快速挥一下</b> = 粒子散开</div>
+<div class="hint" id="hint">动画走完树就出来了<br><b>鼠标左右动 / 手指左右拖</b> = 树旋转　<b>点一下</b> = 粒子散开再聚回<br>点 <b>✋手势</b> 开摄像头后：<b>手左右挥</b> = 树跟着转，<b>手快速挥一下</b> = 粒子散开</div>
 <input type="file" id="fileIn" accept="image/*" multiple style="display:none">
 </div>
 <script>
@@ -163,8 +163,11 @@ function frame(ts){
 }
 requestAnimationFrame(frame);
 cv.addEventListener('pointerdown',e=>{dragging=true;moved=0;lastX=e.clientX;t0=performance.now();cv.setPointerCapture(e.pointerId)});
-cv.addEventListener('pointermove',e=>{if(!dragging)return;
-  const dx=e.clientX-lastX;lastX=e.clientX;moved+=Math.abs(dx);rot+=dx*0.012;vel=dx*0.0009});
+cv.addEventListener('pointermove',e=>{
+  const dx=e.clientX-lastX;lastX=e.clientX;
+  if(dragging){moved+=Math.abs(dx);rot+=dx*0.012;vel=dx*0.0009}
+  else if(e.pointerType==='mouse'){rot+=dx*0.004}
+});
 cv.addEventListener('pointerup',()=>{dragging=false;
   if(moved<6&&performance.now()-t0<350&&mode==='tree')scatter()});
 document.getElementById('replayBtn').onclick=replay;
