@@ -1,268 +1,181 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>NOEL.JS Frozen Crystal Tree</title>
-<style>html,body{margin:0;background:#04070f;min-height:100vh;display:flex;align-items:center;justify-content:center}
-.wrap{width:min(96vw,620px)}</style></head><body>
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-.wrap{position:relative;font-family:system-ui,-apple-system,'PingFang SC',sans-serif;background:#04070f;border-radius:20px;padding:12px;color:#eaf6ff;user-select:none;overflow:hidden}
+html,body{margin:0;background:#04070f;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,'PingFang SC',sans-serif}
+.wrap{position:relative;width:min(96vw,620px);background:#04070f;border-radius:20px;padding:12px;color:#eaf6ff;user-select:none;-webkit-user-select:none;overflow:hidden;box-sizing:border-box}
 .top{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;margin-bottom:6px;position:relative;z-index:3}
-.pill{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.10);color:#fff;border-radius:999px;padding:7px 14px;font-size:13px;cursor:pointer;backdrop-filter:blur(6px)}
-.pill:active{background:rgba(255,255,255,.28)}
-.brand{position:absolute;top:56px;left:18px;z-index:3;font-size:12px;letter-spacing:1px;color:#8fa3bf;font-family:ui-monospace,monospace}
-.brand b{font-size:14px;letter-spacing:2px}
+.pill{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;padding:7px 13px;font-size:13px;cursor:pointer}
+.brand{position:absolute;top:56px;left:18px;z-index:3;font-size:12px;color:#8fa3bf;font-family:ui-monospace,monospace}
 .debug{position:absolute;right:16px;bottom:14px;z-index:3;font-size:11px;letter-spacing:2px;color:#35c4ff;background:rgba(20,30,50,.7);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:4px 10px}
-canvas{display:block;width:100%;touch-action:none;border-radius:14px;background:#000}
-</style>
+canvas{display:block;width:100%;touch-action:none;border-radius:14px;background:#04070f}
+.hint{margin-top:10px;text-align:center;font-size:14px;line-height:1.7;color:#cfe9ff;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:10px 12px}
+.hint b{color:#ffe9a8}
+</style></head><body>
 <div class="wrap">
 <div class="top">
 <button class="pill" id="photoBtn">+ 添加照片</button>
 <button class="pill" id="gestureBtn">✋ 手势</button>
-<button class="pill" id="funcBtn">≡ 功能</button>
-<button class="pill" id="codeBtn">&lt;/&gt; 代码</button>
 <button class="pill" id="replayBtn">↻ 重播</button>
 </div>
 <div class="brand"><span style="color:#35c4ff">●</span> <b style="color:#fff">NOEL.JS</b> Frozen Crystal Tree</div>
 <canvas id="c" width="720" height="800"></canvas>
 <div class="debug">DEBUG</div>
+<div class="hint" id="hint">动画走完树就出来了<br><b>手指左右拖</b> = 树旋转　<b>点一下</b> = 粒子散开再聚回<br>点 <b>✋手势</b> 开摄像头后：<b>手左右挥</b> = 树跟着转，<b>手快速挥一下</b> = 粒子散开</div>
 <input type="file" id="fileIn" accept="image/*" multiple style="display:none">
 </div>
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-const W=cv.width,H=cv.height,CX=W/2,CY=H*0.50;
-const pts=[],N=3400;
-for(let i=0;i<N;i++){
+const W=720,H=800,CX=360,CY=400;
+const pts=[];
+for(let i=0;i<3400;i++){
   const t=Math.pow(Math.random(),0.9);
-  const y=-310+t*560, r=10+t*168, a=Math.random()*6.283+t*8;
-  const rr=r*(0.8+Math.random()*0.2);
-  const top=t<0.25;
+  const y=-300+t*540,r=10+t*168,a=Math.random()*6.283+t*8,rr=r*(0.8+Math.random()*0.2);
   pts.push({tx:Math.cos(a)*rr,tz:Math.sin(a)*rr,ty:y+(Math.random()-0.5)*14,
-    x:0,y:0,z:0,vx:0,vy:0,vz:0,s:0.9+Math.random()*2.0,ph:Math.random()*6.28,
-    col:top?'#ffffff':(Math.random()<0.55?'#bfe9ff':'#5ec2ff')});
+    x:0,y:0,z:0,vx:0,vy:0,vz:0,s:0.9+Math.random()*2,ph:Math.random()*6.28,
+    col:t<0.22?'#ffffff':(Math.random()<0.55?'#bfe9ff':'#5ec2ff')});
 }
-// spiral light line points
 const spiral=[];
 for(let i=0;i<520;i++){
-  const t=i/520,y=-305+t*552,r=13+t*171,a=t*Math.PI*11;
+  const t=i/520,y=-295+t*532,r=13+t*171,a=t*Math.PI*11;
   spiral.push({tx:Math.cos(a)*r,tz:Math.sin(a)*r,ty:y,x:0,y:0,z:0,vx:0,vy:0,vz:0});
 }
-const stars=[];
+const stars=[],snow=[],photos=[];
 for(let i=0;i<300;i++)stars.push({x:Math.random()*W,y:Math.random()*H,s:Math.random()*1.5+0.3,ph:Math.random()*6.28});
-const snow=[];
 for(let i=0;i<150;i++)snow.push({x:Math.random()*W,y:Math.random()*H,s:1+Math.random()*2.6,v:0.5+Math.random()*1.1,ph:Math.random()*6.28});
-const photos=[];
-let rot=0,vel=0.005,dragging=false,lastX=0,moved=0,t0=0,mode='comet',modeT=performance.now();
+let rot=0,vel=0.005,dragging=false,lastX=0,moved=0,t0=0;
+let mode='comet',modeT=performance.now(),treeT=0;
+if(location.hash==='#tree'){mode='tree';treeT=performance.now()-4000;
+  for(const p of pts.concat(spiral)){p.x=p.tx;p.y=p.ty;p.z=p.tz}}
+function replay(){mode='comet';modeT=performance.now();treeT=0;
+  for(const p of pts.concat(spiral)){p.x=p.y=p.z=p.vx=p.vy=p.vz=0}}
 function scatter(){
-  if(mode==='tree')modeT=performance.now();
   for(const p of pts.concat(spiral)){
-    const a=Math.random()*6.283,b=(Math.random()-0.5)*2,f=5+Math.random()*10;
-    p.vx+=Math.cos(a)*f;p.vz+=Math.sin(a)*f;p.vy+=b*3.4-2;
+    const a=Math.random()*6.283,f=5+Math.random()*10;
+    p.vx+=Math.cos(a)*f;p.vz+=Math.sin(a)*f;p.vy+=(Math.random()-0.5)*7-2;
   }
 }
-function replay(){
-  for(const p of pts.concat(spiral)){p.x=p.y=p.z=0;p.vx=p.vy=p.vz=0}
-  mode='comet';modeT=performance.now();treeT=0;
-}
-let treeT=0;
-replay();
 function target(p,now){
-  if(mode==='comet'&&now-modeT>2800){
-    mode='sphere';modeT=now;
-    for(const q of pts.concat(spiral)){
-      const a=Math.random()*6.283,r=200+Math.random()*220;
-      q.x=Math.cos(a)*r;q.z=Math.sin(a)*r;q.y=(Math.random()-0.5)*480-60;
-      q.vx=q.vy=q.vz=0;
-    }
-  }
+  if(mode==='comet'&&now-modeT>2800){mode='sphere';modeT=now;
+    for(const q of pts.concat(spiral)){const a=Math.random()*6.283,r=200+Math.random()*220;
+      q.x=Math.cos(a)*r;q.z=Math.sin(a)*r;q.y=(Math.random()-0.5)*480-60;q.vx=q.vy=q.vz=0}}
   if(mode==='sphere'&&now-modeT>1200){mode='tree';treeT=now}
-  if(mode==='sphere'){
-    const a=Math.atan2(p.tz,p.tx),r=86;
-    return{x:Math.cos(a)*r,y:-218+p.ty*0.16,z:Math.sin(a)*r};
-  }
+  if(mode==='sphere'){const a=Math.atan2(p.tz,p.tx);
+    return{x:Math.cos(a)*86,y:-208+p.ty*0.16,z:Math.sin(a)*86}}
   return{x:p.tx,y:p.ty,z:p.tz};
+}
+function snowflake(x,y,scale,rotA,alpha){
+  ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.rotate(rotA);
+  ctx.globalAlpha=alpha;ctx.strokeStyle='#fff';ctx.lineWidth=3.4;ctx.lineCap='round';
+  ctx.shadowColor='#bfe9ff';ctx.shadowBlur=24;
+  for(let i=0;i<6;i++){ctx.save();ctx.rotate(i*Math.PI/3);
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-28);
+    ctx.moveTo(0,-17);ctx.lineTo(-8,-25);ctx.moveTo(0,-17);ctx.lineTo(8,-25);
+    ctx.moveTo(0,-8);ctx.lineTo(-6,-15);ctx.moveTo(0,-8);ctx.lineTo(6,-15);
+    ctx.stroke();ctx.restore()}
+  ctx.restore();ctx.globalAlpha=1;
 }
 function frame(ts){
   requestAnimationFrame(frame);
   const time=ts*0.001,now=performance.now();
   if(!dragging)rot+=vel;
-  ctx.fillStyle='rgba(0,0,0,0.55)';ctx.fillRect(0,0,W,H);
-  for(const st of stars){
-    ctx.globalAlpha=0.25+0.7*Math.abs(Math.sin(time*0.9+st.ph));
-    ctx.fillStyle='#eaf6ff';ctx.beginPath();ctx.arc(st.x,st.y,st.s,0,7);ctx.fill();
-  }
-  ctx.globalAlpha=1;
-  const cos=Math.cos(rot),sin=Math.sin(rot);
-  const draw=[];
-  const ballT=mode==='comet'?Math.min(1,(now-modeT)/4200):1;
-  const upd=(p,isSpiral)=>{
-    const tg=target(p,now);
-    p.vx+=(tg.x-p.x)*0.016;p.vy+=(tg.y-p.y)*0.016;p.vz+=(tg.z-p.z)*0.016;
-    p.vx*=0.90;p.vy*=0.90;p.vz*=0.90;
-    p.x+=p.vx;p.y+=p.vy;p.z+=p.vz;
-    const rx=p.x*cos-p.z*sin,rz=p.x*sin+p.z*cos;
-    const sc=640/(640+rz);
-    draw.push({sx:CX+rx*sc,sy:CY+p.y*sc,rz,sc,p,isSpiral});
-  };
-  if(mode!=='comet'){for(const p of pts)upd(p,false);for(const p of spiral)upd(p,true)}
-  draw.sort((a,b)=>b.rz-a.rz);
-  for(const d of draw){
-    if(d.isSpiral){
-      ctx.globalAlpha=Math.max(0.15,0.95-d.rz/650);
-      ctx.fillStyle='#ffffff';ctx.shadowColor='#bfe9ff';ctx.shadowBlur=8;
-      ctx.beginPath();ctx.arc(d.sx,d.sy,1.7*d.sc,0,7);ctx.fill();ctx.shadowBlur=0;
-    }else{
-      ctx.globalAlpha=Math.max(0.12,Math.min(1,(0.6+0.4*Math.sin(time*2.2+d.p.ph))*(1-d.rz/720)));
-      ctx.fillStyle=d.p.col;ctx.shadowColor=d.p.col;ctx.shadowBlur=d.p.s>2?10:0;
-      ctx.beginPath();ctx.arc(d.sx,d.sy,d.p.s*d.sc,0,7);ctx.fill();ctx.shadowBlur=0;
-    }
-  }
+  ctx.fillStyle='rgba(4,7,15,0.55)';ctx.fillRect(0,0,W,H);
+  for(const st of stars){ctx.globalAlpha=0.25+0.7*Math.abs(Math.sin(time*0.9+st.ph));
+    ctx.fillStyle='#eaf6ff';ctx.beginPath();ctx.arc(st.x,st.y,st.s,0,7);ctx.fill()}
   ctx.globalAlpha=1;
   if(mode==='comet'){
     const ct=(now-modeT)/1000;
-    // concentric ellipse rings drifting left<->right
-    const ringX=CX+Math.sin(ct*1.15)*230, ringY=CY+150+Math.cos(ct*0.9)*36;
-    for(let ring=0;ring<3;ring++){
-      ctx.save();ctx.strokeStyle='rgba(190,233,255,'+(0.55-ring*0.13)+')';ctx.lineWidth=1.6;
+    const ringX=CX+Math.sin(ct*1.15)*230,ringY=CY+150+Math.cos(ct*0.9)*36;
+    for(let ring=0;ring<3;ring++){ctx.save();
+      ctx.strokeStyle='rgba(190,233,255,'+(0.55-ring*0.13)+')';ctx.lineWidth=1.6;
       ctx.shadowColor='#5ec2ff';ctx.shadowBlur=10;
-      ctx.beginPath();ctx.ellipse(ringX,ringY,150-ring*34,40-ring*9,0,0,7);ctx.stroke();ctx.restore();
-    }
-    for(let i=0;i<130;i++){
-      const a=Math.random()*6.283,rr=Math.sqrt(Math.random());
-      ctx.globalAlpha=Math.random()*0.75;ctx.fillStyle='#dff4ff';
-      ctx.beginPath();ctx.arc(ringX+Math.cos(a)*rr*146,ringY+Math.sin(a)*rr*37,1.3,0,7);ctx.fill();
+      ctx.beginPath();ctx.ellipse(ringX,ringY,150-ring*34,40-ring*9,0,0,7);ctx.stroke();ctx.restore()}
+    const oa=ct*1.55-0.6,fx=CX+Math.cos(oa)*238,fy=CY-30+Math.sin(oa)*205;
+    for(let strand=0;strand<5;strand++){ctx.beginPath();
+      for(let k=0;k<=42;k++){const ta=oa-k*0.045,sh=1-k*0.006;
+        const tx=CX+Math.cos(ta)*238*sh+(strand-2)*5,ty=CY-30+Math.sin(ta)*205*sh+(strand-2)*4+k*1.1;
+        k?ctx.lineTo(tx,ty):ctx.moveTo(tx,ty)}
+      ctx.strokeStyle='rgba(220,244,255,'+(0.5-strand*0.07)+')';ctx.lineWidth=1.5;ctx.stroke()}
+    snowflake(fx,fy,0.75+0.35*Math.sin(oa+1.2),time*0.6,1);
+  }else{
+    const cos=Math.cos(rot),sin=Math.sin(rot),draw=[];
+    const upd=(p,isS)=>{const tg=target(p,now);
+      p.vx+=(tg.x-p.x)*0.016;p.vy+=(tg.y-p.y)*0.016;p.vz+=(tg.z-p.z)*0.016;
+      p.vx*=0.9;p.vy*=0.9;p.vz*=0.9;p.x+=p.vx;p.y+=p.vy;p.z+=p.vz;
+      const rx=p.x*cos-p.z*sin,rz=p.x*sin+p.z*cos,sc=640/(640+rz);
+      draw.push({sx:CX+rx*sc,sy:CY+p.y*sc,rz,sc,p,isS})};
+    for(const p of pts)upd(p,false);
+    for(const p of spiral)upd(p,true);
+    draw.sort((a,b)=>b.rz-a.rz);
+    for(const d of draw){
+      if(d.isS){ctx.globalAlpha=Math.max(0.15,0.95-d.rz/650);ctx.fillStyle='#fff';
+        ctx.shadowColor='#bfe9ff';ctx.shadowBlur=8;
+        ctx.beginPath();ctx.arc(d.sx,d.sy,1.7*d.sc,0,7);ctx.fill();ctx.shadowBlur=0}
+      else{ctx.globalAlpha=Math.max(0.12,Math.min(1,(0.6+0.4*Math.sin(time*2.2+d.p.ph))*(1-d.rz/720)));
+        ctx.fillStyle=d.p.col;ctx.shadowColor=d.p.col;ctx.shadowBlur=d.p.s>2?10:0;
+        ctx.beginPath();ctx.arc(d.sx,d.sy,d.p.s*d.sc,0,7);ctx.fill();ctx.shadowBlur=0}
     }
     ctx.globalAlpha=1;
-    // snowflake comet on elliptical orbit with multi-strand trail
-    const oa=ct*1.55-0.6;
-    const fx=CX+Math.cos(oa)*238, fy=CY-30+Math.sin(oa)*205;
-    for(let strand=0;strand<5;strand++){
+    if(mode==='sphere'){ctx.save();ctx.strokeStyle='rgba(220,244,255,0.85)';ctx.lineWidth=2;
+      ctx.shadowColor='#5ec2ff';ctx.shadowBlur=14;
+      ctx.beginPath();ctx.ellipse(CX,CY-208,205,34,0,0,7);ctx.stroke();ctx.restore()}
+    if(mode==='tree'){
+      ctx.save();ctx.strokeStyle='rgba(190,233,255,0.75)';ctx.lineWidth=2.4;
+      ctx.shadowColor='#5ec2ff';ctx.shadowBlur=16;
+      ctx.beginPath();ctx.ellipse(CX,CY+258,228,40,0,0,7);ctx.stroke();ctx.restore();
+      snowflake(CX,CY-332,1+0.08*Math.sin(time*2.6),time*0.15,1);
+      // gold star on very top
+      const sp=1+0.14*Math.sin(time*3);
+      ctx.save();ctx.translate(CX,CY-366);ctx.scale(sp,sp);
+      ctx.shadowColor='#ffd75e';ctx.shadowBlur=38;ctx.fillStyle='#ffe9a8';
       ctx.beginPath();
-      for(let k=0;k<=42;k++){
-        const ta=oa-k*0.045, shrink=1-k*0.006;
-        const tx=CX+Math.cos(ta)*238*shrink+(strand-2)*5;
-        const ty=CY-30+Math.sin(ta)*205*shrink+(strand-2)*4+k*1.1;
-        k?ctx.lineTo(tx,ty):ctx.moveTo(tx,ty);
-      }
-      ctx.strokeStyle='rgba(220,244,255,'+(0.5-strand*0.07)+')';ctx.lineWidth=1.5;ctx.stroke();
-      for(let k=4;k<42;k+=5){
-        const ta=oa-k*0.045,shrink=1-k*0.006;
-        ctx.globalAlpha=0.7-k*0.013;ctx.fillStyle='#fff';
-        ctx.beginPath();ctx.arc(CX+Math.cos(ta)*238*shrink+(strand-2)*5,CY-30+Math.sin(ta)*205*shrink+(strand-2)*4+k*1.1,1.5,0,7);ctx.fill();
-      }
-      ctx.globalAlpha=1;
+      for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?13:32;
+        const x=Math.cos(a)*r,y=Math.sin(a)*r;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
+      ctx.closePath();ctx.fill();ctx.restore();
+      const reveal=Math.min(1,Math.max(0,(now-treeT-900)/2200));
+      if(reveal>0){ctx.save();ctx.textAlign='center';
+        ctx.font='italic 600 54px "Segoe Script","Brush Script MT",cursive';
+        ctx.beginPath();ctx.rect(CX-230,CY+282,460*reveal,80);ctx.clip();
+        ctx.fillStyle='#fff';ctx.shadowColor='#bfe9ff';ctx.shadowBlur=22;
+        ctx.fillText('Merry Christmas',CX,CY+338);ctx.restore()}
     }
-    const fs=0.75+0.35*Math.sin(oa+1.2);
-    ctx.save();ctx.translate(fx,fy);ctx.scale(fs,fs);ctx.rotate(time*0.6);
-    ctx.strokeStyle='#ffffff';ctx.lineWidth=3.6;ctx.lineCap='round';
-    ctx.shadowColor='#bfe9ff';ctx.shadowBlur=30;
-    for(let i=0;i<6;i++){
-      ctx.save();ctx.rotate(i*Math.PI/3);
-      ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-27);
-      ctx.moveTo(0,-16);ctx.lineTo(-8,-24);ctx.moveTo(0,-16);ctx.lineTo(8,-24);
-      ctx.moveTo(0,-8);ctx.lineTo(-6,-14);ctx.moveTo(0,-8);ctx.lineTo(6,-14);
-      ctx.stroke();ctx.restore();
-    }
-    ctx.restore();
   }
-  if(mode==='sphere'){
-    // equatorial ring through glowing sphere
-    ctx.save();ctx.strokeStyle='rgba(220,244,255,0.85)';ctx.lineWidth=2;
-    ctx.shadowColor='#5ec2ff';ctx.shadowBlur=14;
-    ctx.beginPath();ctx.ellipse(CX,CY-218,205,34,0,0,7);ctx.stroke();ctx.restore();
-  }
-  // base ellipse halo
-  if(mode==='tree'){ctx.save();ctx.strokeStyle='rgba(190,233,255,0.75)';ctx.lineWidth=2.4;
-  ctx.shadowColor='#5ec2ff';ctx.shadowBlur=16;
-  ctx.beginPath();ctx.ellipse(CX,CY+268,228,40,0,0,7);ctx.stroke();ctx.restore();}
-  // snowflake top
-  const fy=CY-348,pulse=1+0.08*Math.sin(time*2.6);
-  if(mode!=='comet'){
-  ctx.save();ctx.translate(CX,fy);ctx.scale(pulse,pulse);ctx.rotate(time*0.15);
-  ctx.strokeStyle='#ffffff';ctx.lineWidth=3.4;ctx.lineCap='round';
-  ctx.shadowColor='#bfe9ff';ctx.shadowBlur=24;
-  for(let i=0;i<6;i++){
-    ctx.save();ctx.rotate(i*Math.PI/3);
-    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-30);
-    ctx.moveTo(0,-18);ctx.lineTo(-9,-27);ctx.moveTo(0,-18);ctx.lineTo(9,-27);
-    ctx.moveTo(0,-9);ctx.lineTo(-7,-16);ctx.moveTo(0,-9);ctx.lineTo(7,-16);
-    ctx.stroke();ctx.restore();
-  }
-  ctx.restore();
-  // star on top
-  const sty=CY-372,sp=1+0.14*Math.sin(time*3);
-  ctx.save();ctx.translate(CX,sty);ctx.scale(sp,sp);
-  ctx.shadowColor='#ffd75e';ctx.shadowBlur=36;ctx.fillStyle='#ffe9a8';
-  ctx.beginPath();
-  for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?13:32;
-    const x=Math.cos(a)*r,y=Math.sin(a)*r;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
-  ctx.closePath();ctx.fill();ctx.restore();}
-  // photos hanging
   photos.forEach((ph,i)=>{
-    const a=rot+i*(6.283/Math.max(1,photos.length));
-    const t=0.35+0.13*(i%4),r=(10+t*168)*1.02;
-    const x=Math.cos(a)*r,z=Math.sin(a)*r,y=-310+t*560;
-    const sc=640/(640+z),sx=CX+x*sc,sy=CY+y*sc;
+    const a=rot+i*(6.283/Math.max(1,photos.length)),t=0.35+0.13*(i%4),r=(10+t*168)*1.02;
+    const x=Math.cos(a)*r,z=Math.sin(a)*r,y=-300+t*540,sc=640/(640+z);
     if(z>190)return;
     const w=64*sc,h=78*sc;
-    ctx.save();ctx.translate(sx,sy);ctx.rotate(Math.sin(time+i)*0.06);
-    ctx.fillStyle='#fff';ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=10;
-    ctx.fillRect(-w/2,-h/2,w,h);ctx.shadowBlur=0;
-    ctx.drawImage(ph,-w/2+4,-h/2+4,w-8,h-18);
-    ctx.restore();
+    ctx.save();ctx.translate(CX+x*sc,CY+y*sc);ctx.rotate(Math.sin(time+i)*0.06);
+    ctx.fillStyle='#fff';ctx.fillRect(-w/2,-h/2,w,h);
+    ctx.drawImage(ph,-w/2+4,-h/2+4,w-8,h-18);ctx.restore();
   });
-  // Merry Christmas script
-  if(mode==='tree'){
-    const reveal=Math.min(1,Math.max(0,(now-treeT-900)/2200));
-    if(reveal>0){
-      ctx.save();ctx.textAlign='center';
-      ctx.font='italic 600 54px "Segoe Script","Brush Script MT",cursive';
-      ctx.beginPath();ctx.rect(CX-230,CY+292,460*reveal,80);ctx.clip();
-      ctx.fillStyle='#ffffff';ctx.shadowColor='#bfe9ff';ctx.shadowBlur=22;
-      ctx.fillText('Merry Christmas',CX,CY+348);ctx.restore();
-    }
-  }
-  // snow
   ctx.fillStyle='#fff';
-  for(const s of snow){
-    s.y+=s.v;s.x+=Math.sin(time+s.ph)*0.5;
+  for(const s of snow){s.y+=s.v;s.x+=Math.sin(time+s.ph)*0.5;
     if(s.y>H){s.y=-4;s.x=Math.random()*W}
     ctx.globalAlpha=0.3+0.55*Math.abs(Math.sin(time+s.ph));
-    ctx.beginPath();ctx.arc(s.x,s.y,s.s,0,7);ctx.fill();
-  }
+    ctx.beginPath();ctx.arc(s.x,s.y,s.s,0,7);ctx.fill()}
   ctx.globalAlpha=1;
 }
 requestAnimationFrame(frame);
 cv.addEventListener('pointerdown',e=>{dragging=true;moved=0;lastX=e.clientX;t0=performance.now();cv.setPointerCapture(e.pointerId)});
-cv.addEventListener('pointermove',e=>{
-  if(!dragging)return;
-  const dx=e.clientX-lastX;lastX=e.clientX;moved+=Math.abs(dx);
-  rot+=dx*0.012;vel=dx*0.0009;
-});
-cv.addEventListener('pointerup',()=>{
-  dragging=false;
-  if(moved<6&&performance.now()-t0<350)scatter();
-});
+cv.addEventListener('pointermove',e=>{if(!dragging)return;
+  const dx=e.clientX-lastX;lastX=e.clientX;moved+=Math.abs(dx);rot+=dx*0.012;vel=dx*0.0009});
+cv.addEventListener('pointerup',()=>{dragging=false;
+  if(moved<6&&performance.now()-t0<350&&mode==='tree')scatter()});
 document.getElementById('replayBtn').onclick=replay;
-document.getElementById('funcBtn').onclick=scatter;
-document.getElementById('codeBtn').onclick=()=>alert('纯代码粒子圣诞树：拖动旋转，点一下散开，添加照片可以挂合照。');
 const fileIn=document.getElementById('fileIn');
 document.getElementById('photoBtn').onclick=()=>fileIn.click();
-fileIn.onchange=()=>{
-  for(const f of fileIn.files){
-    const img=new Image();
-    img.onload=()=>photos.push(img);
-    img.src=URL.createObjectURL(f);
-  }
-};
-let lastBurst=0;
+fileIn.onchange=()=>{for(const f of fileIn.files){const img=new Image();
+  img.onload=()=>photos.push(img);img.src=URL.createObjectURL(f)}};
+let lastBurst=0,lastCx=null;
 document.getElementById('gestureBtn').onclick=async ev=>{
   const btn=ev.target;
   try{
     const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});
     const video=document.createElement('video');video.srcObject=stream;video.muted=true;
-    await video.play();
-    btn.textContent='✋ 手势已开';
+    await video.play();btn.textContent='✋ 手势已开';
+    document.getElementById('hint').innerHTML='<b>手左右挥</b> = 树跟着转<br><b>手快速挥一下</b> = 粒子散开再聚回<br>手放下不动，树自己慢慢转';
     const mc=document.createElement('canvas');mc.width=64;mc.height=48;
     const mctx=mc.getContext('2d',{willReadFrequently:true});
     let prev=null;
@@ -270,16 +183,23 @@ document.getElementById('gestureBtn').onclick=async ev=>{
       mctx.drawImage(video,0,0,64,48);
       const cur=mctx.getImageData(0,0,64,48).data;
       if(prev){
-        let diff=0;
-        for(let i=0;i<cur.length;i+=16)diff+=Math.abs(cur[i]-prev[i]);
-        diff/=(cur.length/16);
+        let diff=0,sumX=0,cnt=0;
+        for(let y=0;y<48;y++)for(let x=0;x<64;x++){
+          const i=(y*64+x)*4,d=Math.abs(cur[i]-prev[i]);
+          diff+=d;if(d>28){sumX+=x;cnt++}
+        }
+        diff/=(64*48);
         const now=performance.now();
-        if(diff>14&&now-lastBurst>1800){lastBurst=now;scatter()}
+        if(cnt>24){
+          const cx=sumX/cnt;
+          if(lastCx!==null)rot+=(lastCx-cx)*0.02;
+          lastCx=cx;
+        }
+        if(diff>16&&now-lastBurst>2000&&mode==='tree'){lastBurst=now;scatter()}
       }
       prev=cur;
     },140);
   }catch(e){btn.textContent='✋ 摄像头没开成'}
 };
 </script>
-
 </body></html>
